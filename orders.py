@@ -7,25 +7,52 @@ from zoneinfo import ZoneInfo
 
 # Должно совпадать с меню на сайте. Цены берём отсюда, а не от браузера клиента.
 MENU = {
-    'falafel-lavash':   ('Фалафель в лаваше', 350, True),
-    'falafel-plate':    ('Фалафель на тарелке', 420, True),
-    'shav-barbecue':    ('Шаверма барбекю', 520, True),
-    'shav-pita':        ('Шаверма в пите', 440, True),
-    'shav-plate':       ('Шаверма на тарелке', 600, True),
-    'shav-original':    ('Шаверма оригинальная', 500, True),
-    'shav-supercheese': ('Шаверма суперчиз', 525, True),
-    'shav-cheese':      ('Шаверма сырная', 500, True),
-    'salad-carrot':     ('Морковь по-корейски', 250, False),
-    'salad-vitamin':    ('Салат витаминный', 250, False),
-    'salad-veg':        ('Салат овощной', 250, False),
-    'cola-500':         ('Coca-Cola 500 мл', 160, False),
-    'cola-330':         ('Coca-Cola 330 мл', 140, False),
-    'morse-currant':    ('Морс чёрная смородина', 100, False),
-    'fries':            ('Картофель фри', 200, False),
+    'fir-barbecue': ('Шаверма барбекю', 475, True),
+    'fir-mushroom': ('Шаверма с грибами', 475, True),
+    'fir-superchees': ('Шаверма сырный суперчиз', 475, True),
+    'fir-arabic': ('Шаверма арабская в лаваше', 455, True),
+    'fir-mexican': ('Шаверма мексиканская острая', 425, True),
+    'fir-double-potato': ('Шаверма двойная с картошкой', 480, True),
+    'kla-mini': ('Шаверма мини классическая', 299, True),
+    'kla-lavash': ('Шаверма в лаваше классическая', 399, True),
+    'kla-double-meat': ('Шаверма двойная с мясом', 499, True),
+    'kla-cheese': ('Шаверма в сырном лаваше', 425, True),
+    'kla-pita': ('Шаверма в пите', 375, True),
+    'tar-arabic': ('Арабский на тарелке', 520, True),
+    'tar-plate': ('Шаверма на тарелке', 520, True),
+    'fal-lavash': ('Фалафель в лаваше', 375, True),
+    'fal-pita': ('Фалафель в пите', 370, True),
+    'fal-plate': ('Фалафель на тарелке', 425, True),
+    'hot-lavash': ('Хот-дог в лаваше', 375, False),
+    'hot-plate': ('Хот-дог на тарелке', 425, False),
+    'gar-potato': ('Картошка по-деревенски', 130, False),
+    'gar-salad': ('Салат', 130, False),
+    'drk-tea': ('Чай', 50, False),
+    'drk-espresso': ('Эспрессо', 100, False),
+    'drk-americano': ('Американо', 100, False),
+    'drk-cap-02': ('Капучино 0,2 л', 120, False),
+    'drk-cap-03': ('Капучино 0,3 л', 150, False),
+    'drk-latte-02': ('Латте 0,2 л', 120, False),
+    'drk-latte-03': ('Латте 0,3 л', 150, False),
+    'drk-morse-02': ('Морс 0,2 л', 60, False),
+    'drk-morse-03': ('Морс 0,3 л', 80, False),
+    'drk-juice': ('Сок', 80, False),
+    'drk-water': ('Вода', 80, False),
+    'drk-lemonade-03': ('Лимонад 0,3 л', 120, False),
+    'drk-lemonade-05': ('Лимонад 0,5 л', 130, False),
+    'drk-iced-tea': ('Чай холодный', 130, False),
+    'sou-cheese': ('Сырный соус', 50, False),
+    'sou-bbq': ('Барбекю соус', 50, False),
+    'sou-ketchup': ('Кетчуп', 50, False),
+    'sou-hot': ('Острый соус', 50, False),
+    'sou-garlic': ('Чесночный соус', 50, False),
+    'sou-jalapeno': ('Халапеньо', 30, False),
+    'sou-mushroom': ('Грибы шампиньоны', 50, False),
 }
 # Регулируемые ингредиенты: (название, стандартное количество). Порядок как на сайте.
 INGREDIENTS = [('Огурцы', 1), ('Помидоры', 1), ('Халапеньо', 0), ('Соус', 1), ('Морковь по-корейски', 1)]
 PHONE_RE = re.compile(r'^\+?[\d\s()\-]{10,20}$')
+COMMENT_MAX = 300
 TZ = ZoneInfo('Europe/Moscow')
 
 
@@ -47,6 +74,7 @@ def validate(data):
         raise OrderError('Неверный формат заказа')
     name = str(data.get('name', '')).strip()
     phone = str(data.get('phone', '')).strip()
+    comment = str(data.get('comment') or '').strip()[:COMMENT_MAX]
     if not 2 <= len(name) <= 40:
         raise OrderError('Укажите имя (от 2 до 40 символов)')
     if not PHONE_RE.match(phone) or not 10 <= len(re.sub(r'\D', '', phone)) <= 15:
@@ -72,7 +100,7 @@ def validate(data):
                 raise OrderError('Неверный состав позиции')
             mods = m
         clean.append({'id': it['id'], 'q': q, 'mods': mods})
-    return name, phone, clean
+    return name, phone, clean, comment
 
 
 def changes(mods):
@@ -91,7 +119,7 @@ def changes(mods):
     return out
 
 
-def build(order_id, name, phone, items, now=None):
+def build(order_id, name, phone, items, comment='', now=None):
     """Текст заказа для админа (HTML для Telegram) и итоговая сумма."""
     now = now or datetime.now(TZ)
     lines, total = [], 0
@@ -101,13 +129,17 @@ def build(order_id, name, phone, items, now=None):
         lines.append(f"{n}. <b>{html.escape(title)}</b> ×{it['q']} — {rub(price * it['q'])}")
         if it['mods'] is not None:
             ch = changes(it['mods'])
-            lines.extend('    ' + c for c in ch) if ch else lines.append('    состав стандартный')
-    text = (
+            if ch:
+                lines.extend('    ' + c for c in ch)
+            else:
+                lines.append('    состав стандартный')
+    head = (
         f"🆕 <b>Заказ {order_id}</b> · самовывоз\n"
         f"🕒 {now:%d.%m %H:%M}\n\n"
         f"👤 {html.escape(name)}\n"
-        f"📞 {html.escape(phone)}\n\n"
-        + '\n'.join(lines)
-        + f"\n\n💰 <b>Итого: {rub(total)}</b>"
+        f"📞 {html.escape(phone)}\n"
     )
+    if comment:
+        head += f"💬 {html.escape(comment)}\n"
+    text = head + '\n' + '\n'.join(lines) + f"\n\n💰 <b>Итого: {rub(total)}</b>"
     return text, total

@@ -75,11 +75,11 @@ def order():
     if not rate_ok(ip):
         return jsonify(ok=False, error='Слишком много заказов, попробуйте позже'), 429
     try:
-        name, phone, items = orders.validate(request.get_json(silent=True))
+        name, phone, items, comment = orders.validate(request.get_json(silent=True))
     except orders.OrderError as e:
         return jsonify(ok=False, error=str(e)), 400
     oid = orders.new_id()
-    text, total = orders.build(oid, name, phone, items)
+    text, total = orders.build(oid, name, phone, items, comment)
     try:
         sent = send_telegram(text)
     except Exception:
