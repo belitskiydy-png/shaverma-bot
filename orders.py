@@ -24,7 +24,7 @@ MENU = {
     'fries':            ('Картофель фри', 200, False),
 }
 # Регулируемые ингредиенты: (название, стандартное количество). Порядок как на сайте.
-INGREDIENTS = [('Огурцы', 1), ('Помидоры', 1), ('Халапеньо', 0), ('Соус', 1)]
+INGREDIENTS = [('Огурцы', 1), ('Помидоры', 1), ('Халапеньо', 0), ('Соус', 1), ('Морковь по-корейски', 1)]
 PHONE_RE = re.compile(r'^\+?[\d\s()\-]{10,20}$')
 TZ = ZoneInfo('Europe/Moscow')
 
@@ -65,6 +65,8 @@ def validate(data):
         mods = None
         if has_ing and it.get('mods') is not None:
             m = it['mods']
+            if isinstance(m, list) and len(m) == len(INGREDIENTS) - 1:
+                m = m + [INGREDIENTS[-1][1]]  # старая версия сайта без нового пункта
             if (not isinstance(m, list) or len(m) != len(INGREDIENTS)
                     or not all(isinstance(x, int) and 0 <= x <= 5 for x in m)):
                 raise OrderError('Неверный состав позиции')
